@@ -1,0 +1,88 @@
+name: Verification CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  python-and-integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip mpmath pytest
+
+      - name: Verify SHA256SUMS integrity
+        run: sha256sum -c SHA256SUMS
+
+      - name: Layer 1 - Zero-float exact verification and AST (0,0,0,0,0) audit
+        run: python verify_zero_float.py --check
+
+      - name: Layer 2 - 60-digit mpmath cross-check
+        run: python hp_check.py
+
+      - name: Layer 3 - Pytest suite
+        run: pytest -v -W error
+
+      - name: TeX table, Lean inventory, and hygiene audit
+        run: python scripts/check_tex_parity.py
+
+  lean4-verification:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Build Lean 4.36.0 module (Init-only, warningAsError)
+        working-directory: lean
+        run: lake build
+
+      - name: Audit axioms and forbidden tokens
+        working-directory: lean
+        run: |
+          lake env lean AuditAxioms.lean > axioms.txt
+          cat axioms.txt
+          python3 - <<'PY'
+          import re
+          with open("GalettoTruncSym.lean", "r", encoding="utf-8") as f:
+              src = f.read()
+          src_nc = re.sub(r"/-.*?-/", "", src, flags=re.DOTALL)
+          src_nc = re.sub(r"--[^\n]*", "", src_nc)
+          for bad in ["sorry", "admit", "native_decide", "axiom "]:
+              assert bad not in src_nc, f"Forbidden Lean token found: {bad}"
+          with open("axioms.txt", "r", encoding="utf-8") as f:
+              lines = [ln.strip() for ln in f if ln.strip()]
+          assert len(lines) == 49, f"Expected 49 audited theorems, got {len(lines)}"
+          allowed = {"propext", "Quot.sound"}
+          for ln in lines:
+              if ln.endswith("does not depend on any axioms"):
+                  continue
+              m = re.match(r"^'GalettoTruncSym\.([A-Za-z0-9_]+)' depends on axioms: \[(.*)\]$", ln)
+              assert m is not None, f"Unexpected axiom line: {ln}"
+              axs = {x.strip() for x in m.group(2).split(",") if x.strip()}
+              assert axs.issubset(allowed), f"Disallowed axioms for {m.group(1)}: {axs}"
+          print("LEAN_AXIOM_AUDIT_49_OF_49_PASS")
+          PY
+
+      - name: Independent kernel verification via leanchecker --fresh
+        working-directory: lean
+        run: lake env leanchecker --fresh GalettoTruncSym

@@ -1,0 +1,586 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\emergencystretch=2em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Sn}{\mathfrak{S}_n}
+\newcommand{\Sh}{\mathfrak{S}_h}
+\newcommand{\rsp}{R^{\Sn}}
+\newcommand{\hsp}{S^{\Sh}}
+\DeclareMathOperator{\lp}{lp}
+\DeclareMathOperator{\lm}{lm}
+\DeclareMathOperator{\chr}{char}
+
+\title{Proof of Galetto's Conjecture on Minimal Generators of\\
+Truncated Symmetric Polynomials in Positive Characteristic}
+
+\author{Lluis Eriksson}
+\date{December 19, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $\F$ be an arbitrary field of prime characteristic $p > 0$, let $n \geq 1$ and $d \geq 0$ be integers, let $R = \F[x_1,\dots,x_n]$ be the standard-graded polynomial ring, and let $I_{n,d} = (x_1^{d+1},\dots,x_n^{d+1})R \cap \rsp$ be the ideal of truncated symmetric polynomials in $\rsp$. Write $t = \max\{i \in \N \mid p^i \leq n\}$ (with $\N = \{0,1,2,\dots\}$) and, for each $i \in \{0,\dots,t\}$, write $n = q_i p^i + r_i$ with $q_i \geq 1$ and $0 \leq r_i < p^i$. Define
+\[
+\mathcal{J}_{n,d,i}
+= \bigl\{ m_{((d+h)^{p^i})} \;\big|\; h \in \{1,\dots,q_i\} \text{ and } \forall j \in \{1,\dots,h\},\; d+h \neq p(d+j) \bigr\}
+\]
+and $\mathcal{J}_{n,d} = \bigcup_{i=0}^{t} \mathcal{J}_{n,d,i}$. Building on Galetto's generating theorem (\emph{J.\ Pure Appl.\ Algebra} 221 (2017), 276--285; arXiv:1011.6068), we prove unconditionally that $\mathcal{J}_{n,d}$ is a minimal homogeneous generating set of $I_{n,d}$ as an ideal of $\rsp$ (both inclusion-minimal and of minimum cardinality) for every prime $p > 0$, every field $\F$ of characteristic $p$, every $n \geq 1$, and every $d \geq 0$.
+
+Our proof of non-redundancy is purely analytical, elementary, and self-contained (apart from standard facts on symmetric polynomials and graded algebras); generation follows from Galetto's generating theorem~\cite[Thm.~4.3]{Galetto2017} together with Frobenius trimming. Non-redundancy combines three ingredients: (i) a block-specialization ring homomorphism $\psi_{n,i,h} : \rsp \to \F[y_1,\dots,y_h]^{\Sh}$ reducing every generator $m_{((d+h)^{p^i})}$ to the single power sum $m_{(d+h)}$ in $h$ variables via Lucas's divisibility lemma for multinomial coefficients; (ii) a universal rational linear functional $\Phi(m_\mu) = (-1)^{\ell(\mu)-1}(\ell(\mu)-1)!/\prod_{v \geq 1} m_v(\mu)!$ that annihilates every product $e_k m_\lambda$ in $\Q[x_1,\dots,x_h]^{\Sh}$ with $k \geq 1$, $\lp(\lambda) \geq d+1$, and $|\lambda|+k = d+h$ via the signed Chu--Vandermonde identity; and (iii) a B\'ezout $p$-integrality criterion showing that $\Phi(m_\mu) \in \Z_{(p)}$ for every partition $\mu \vdash d+h$ with $\ell(\mu) \leq h$ and $\lp(\mu) \geq d+1$ if and only if $d+h \neq p(d+j)$ for all $1 \leq j \leq h$.
+
+As immediate corollaries, we obtain: (a) all generators in $\mathcal{J}_{n,d}$ have strictly pairwise distinct degrees, so the graded minimal generator counts satisfy $\beta_{0,D}(I_{n,d}) \in \{0,1\}$; (b) the exact closed-form minimal number of generators
+\[
+\mu(I_{n,d}) = \sum_{i=0}^{t} \Bigl( q_i - \max\bigl(0,\, \lfloor (d+q_i)/p \rfloor - d\bigr) \Bigr),
+\]
+which equals $n$ when $d=0$ and stabilizes at $\sum_{i=0}^t \lfloor n/p^i \rfloor$ for all $d \geq 0$ with $(p-1)(d+1) \geq n$; and (c) the sharp threshold theorem that for $d \geq 1$, the characteristic-zero generating set $\{m_{(d+1)},\dots,m_{(d+n)}\}$ generates $I_{n,d}$ if and only if $\chr(\F)=0$ or $\chr(\F) > n$, sharpening the minimality hypothesis $p > n!$ cited by Galetto from Adem and Reichstein.
+
+\emph{Verification status.} No mathematical conclusion in this paper depends on computation. Companion artifacts provide separate exact zero-float and 60-digit \texttt{mpmath} checks of finite cases and identities, read-only consistency tests, and a pure-\texttt{Init} Lean~4.36.0 formalization of 49 core combinatorial and arithmetic lemmas (axioms within $\{\mathrm{propext}, \mathrm{Quot.sound}\}$, without formalizing polynomial rings or $\rsp$); exact scopes and finite ranges are documented in Appendix~\ref{app:verification}.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Let $\F$ be a field, let $n \geq 1$ and $d \geq 0$ be integers, and let $R = \F[x_1,\dots,x_n]$ be the polynomial ring in $n$ indeterminates with standard grading $\deg(x_r)=1$. The symmetric group $\Sn$ acts on $R$ by permuting variables, with invariant subring $\rsp = \F[e_1,\dots,e_n]$, where $e_k = m_{(1^k)}$ is the $k$-th elementary symmetric polynomial. The \emph{ideal of truncated symmetric polynomials} is
+\begin{equation}\label{eq:def-ind}
+I_{n,d} = (x_1^{d+1},\dots,x_n^{d+1})R \cap \rsp,
+\end{equation}
+a homogeneous ideal of the positively graded connected $\F$-algebra $\rsp$ with homogeneous maximal (irrelevant) ideal $\mathfrak{m}_n = \rsp_+ = (e_1,\dots,e_n)$.
+
+Adem and Reichstein~\cite{AdemReichstein2010} introduced $I_{n,d}$ to present the $\Sn$-invariant subring of the cohomology ring $H^*((\mathbb{C}P^d)^n,\F)^{\Sn}$ as the quotient of $H^*(BU(n),\F) \cong \rsp$ by $I_{n,d}$ (with cohomological grading doubled). They proved that when $n!$ is invertible in $\F$ (that is, $\chr(\F)=0$ or $\chr(\F) > n$), the ideal $I_{n,d}$ is generated by the $n$ power sums $m_{(d+1)},\dots,m_{(d+n)}$~\cite[Thm.~5.1(a)]{AdemReichstein2010}. Independently, Conca, Krattenthaler, and Watanabe~\cite{CKW2009} established generation over $\mathbb{C}$ (with arguments valid in characteristic $> n$). For $n \geq p = \chr(\F) > 0$, additional generators are required; in the range $p \leq n < 2p - 1$ (equivalently, $\chr(\F) > (n+1)/2$ with $p \leq n$), Adem and Reichstein~\cite[Thm.~5.1(b)]{AdemReichstein2010} proved that adding $m_{((d+1)^p)}$ to $m_{(d+1)},\dots,m_{(d+n)}$ suffices to generate $I_{n,d}$ (in the summary of~\cite[Sec.~5]{Galetto2017}, minimality of $\{m_{(d+1)},\dots,m_{(d+n)}\}$ is attributed to~\cite[Thm.~6.1(a), Lemma~6.2(c)]{AdemReichstein2010} under $p = 0$ or $p > n!$).
+
+For arbitrary positive characteristic $p > 0$ and arbitrary $n \geq 1$, $d \geq 0$, Galetto~\cite{Galetto2017} established a complete generating set for $I_{n,d}$. Here $\N = \{0,1,2,\dots\}$, and for a partition $\lambda = (\lambda_1,\dots,\lambda_\ell)$ with $\lambda_1 \geq \dots \geq \lambda_\ell \geq 1$ and $\ell \leq n$, we write $m_\lambda \in \rsp$ for the monomial symmetric polynomial obtained by summing all distinct permutations of $x_1^{\lambda_1}\cdots x_\ell^{\lambda_\ell}$ (with $m_\varnothing = 1$), $|\lambda| = \sum_{r=1}^\ell \lambda_r$ for its degree, $\ell(\lambda) = \ell$ for its length, $\lp(\lambda) = \lambda_1$ for its leading part, and $m_v(\lambda)$ for the multiplicity of the part $v \geq 1$ in $\lambda$. We use exponential notation $(a^w)$ for $w$ repetitions of the part $a$, so $m_{(s^k)} = \sum_{1 \leq r_1 < \dots < r_k \leq n} (x_{r_1}\cdots x_{r_k})^s$ for $1 \leq k \leq n$.
+
+\begin{theorem}[Galetto~{\cite[Thm.~4.3]{Galetto2017}}]\label{thm:galetto-gens}
+Let $\F$ be a field of prime characteristic $p > 0$, let $n \geq 1$ and $d \geq 0$ be integers, let $t = \max\{i \in \N \mid p^i \leq n\}$, and for each $i \in \{0,\dots,t\}$ write $n = q_i p^i + r_i$ with $q_i \in \N_{>0}$ and $0 \leq r_i < p^i$. For each $i \in \{0,\dots,t\}$, set
+\[
+J_{n,d,i} = \bigl(m_{((d+1)^{p^i})},\dots,m_{((d+q_i)^{p^i})}\bigr) \subseteq \rsp.
+\]
+Then $I_{n,d} = J_{n,d,0} + J_{n,d,1} + \dots + J_{n,d,t}$.
+\end{theorem}
+
+As Galetto observed, the Frobenius identity $(m_{(s^k)})^p = m_{((ps)^k)}$ in characteristic $p$ renders redundant every generator $m_{((d+h)^{p^i})}$ with $d+h = p(d+j)$ for some $j \in \{1,\dots,h\}$. In the Conjecture of Section~5 of~\cite{Galetto2017} (arXiv:1011.6068), he conjectured that removing exactly those elements produces a minimal generating set.
+
+\begin{definition}[Galetto generator sets]\label{def:Jnd}
+Under the hypotheses of Theorem~\ref{thm:galetto-gens} (a field $\F$ of prime characteristic $p > 0$, integers $n \geq 1$ and $d \geq 0$, $t = \max\{i \in \N \mid p^i \leq n\}$, and $q_i = \lfloor n / p^i \rfloor$), define for each $i \in \{0,\dots,t\}$
+\[
+\mathcal{J}_{n,d,i}
+= \bigl\{ m_{((d+h)^{p^i})} \;\big|\; h \in \{1,\dots,q_i\} \text{ and } \forall j \in \{1,\dots,h\},\; d+h \neq p(d+j) \bigr\},
+\]
+and set $\mathcal{J}_{n,d} = \bigcup_{i=0}^{t} \mathcal{J}_{n,d,i}$. We say that a pair $(i,h)$ is \emph{$(p,n,d)$-admissible} if $0 \leq i \leq t$, $1 \leq h \leq q_i$, and $d+h \neq p(d+j)$ for all $j \in \{1,\dots,h\}$.
+\end{definition}
+
+\subsection{Main results and verification scope}
+\label{sec:main-results}
+
+Throughout this paper, a set $G$ of homogeneous elements generating a homogeneous ideal $I$ of a positively graded connected $\F$-algebra $A$ (with $A_0 = \F$ and irrelevant ideal $\mathfrak{m} = A_+$) is called a \emph{minimal homogeneous generating set} if its images form an $\F$-basis of the graded vector space $I/\mathfrak{m}I$; by the graded Nakayama lemma, this holds simultaneously in the inclusion-minimal sense (no proper subset generates $I$) and in the minimum-cardinality sense ($|G| = \mu(I) := \dim_\F(I/\mathfrak{m}I)$).
+
+\begin{theorem}[Resolution of Galetto's Conjecture]\label{thm:main}
+Let $\F$ be an arbitrary field of prime characteristic $p > 0$, and let $n \geq 1$ and $d \geq 0$ be integers. Let $I_{n,d} = (x_1^{d+1},\dots,x_n^{d+1})R \cap \rsp \subseteq \rsp$ and let $\mathcal{J}_{n,d} = \bigcup_{i=0}^{t} \mathcal{J}_{n,d,i}$ be as in Definition~\ref{def:Jnd}. Then:
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $\mathcal{J}_{n,d}$ generates $I_{n,d}$ as an ideal of $\rsp$.
+\item The degrees $\deg(m_{((d+h)^{p^i})}) = p^i(d+h)$ of the elements of $\mathcal{J}_{n,d}$ are strictly pairwise distinct.
+\item No element $m_{((d+h)^{p^i})} \in \mathcal{J}_{n,d}$ lies in $\mathfrak{m}_n I_{n,d}$.
+\item Consequently, $\mathcal{J}_{n,d}$ is a minimal homogeneous generating set of $I_{n,d}$ as an ideal of $\rsp$ (both inclusion-minimal and of minimum cardinality), and the images of $\mathcal{J}_{n,d}$ form a homogeneous $\F$-basis of $I_{n,d}/\mathfrak{m}_n I_{n,d}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[Minimal generator count and degree spectrum]\label{cor:mu}
+Let $\F$ be an arbitrary field of prime characteristic $p > 0$, and let $n \geq 1$ and $d \geq 0$ be integers. Let $t = \max\{i \in \N \mid p^i \leq n\}$ and $q_i = \lfloor n / p^i \rfloor$. Then the graded zeroth Betti numbers of $I_{n,d}$ over $\rsp$ satisfy
+\[
+\beta_{0,D}^{\rsp}(I_{n,d}) =
+\begin{cases}
+1 & \text{if } D = p^i(d+h) \text{ for some } (p,n,d)\text{-admissible pair } (i,h),\\
+0 & \text{otherwise.}
+\end{cases}
+\]
+In particular, the minimum number of generators of $I_{n,d}$ in $\rsp$ is
+\begin{equation}\label{eq:mu-formula}
+\mu(I_{n,d}) = \sum_{i=0}^{t} \Bigl( q_i - \max\bigl(0,\, \lfloor (d+q_i)/p \rfloor - d\bigr) \Bigr),
+\end{equation}
+which depends on $\F$ only through its characteristic $p$. Furthermore:
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item When $d = 0$ (where $I_{n,0} = \mathfrak{m}_n$), we have $\mu(I_{n,0}) = n$ for all primes $p$ and all $n \geq 1$.
+\item When $p > n$, we have $t = 0$, $\mathcal{J}_{n,d} = \{m_{(d+1)},\dots,m_{(d+n)}\}$, and $\mu(I_{n,d}) = n$ for all $d \geq 0$.
+\item When $d \geq 0$ and $(p-1)(d+1) \geq n$, no generator is trimmed, and $\mu(I_{n,d}) = \sum_{i=0}^{t} \lfloor n/p^i \rfloor$ is independent of $d$.
+\end{enumerate}
+\end{corollary}
+
+\begin{corollary}[Sharp threshold for the characteristic-zero generators]\label{cor:threshold}
+Let $\F$ be an arbitrary field, and let $n \geq 1$ and $d \geq 1$ be integers. The set $\{m_{(d+1)},\dots,m_{(d+n)}\}$ generates $I_{n,d}$ in $\rsp$ if and only if $\chr(\F) = 0$ or $\chr(\F) > n$; when this holds, it is a minimal homogeneous generating set of $I_{n,d}$ in $\rsp$.
+\end{corollary}
+
+\begin{remark}[Independence of the ground field and non-redundancy in characteristic zero]
+Theorem~\ref{thm:main} holds over \emph{every} field $\F$ of characteristic $p > 0$, without assuming $\F$ is finite, algebraically closed, or perfect. In particular, the characteristic-$p$ non-redundancy proof uses only the canonical ring map $\Z_{(p)} \to \Z_{(p)}/p\Z_{(p)} \cong \F_p \hookrightarrow \F$. The exact same rational functional $\Phi$ in Section~\ref{sec:phi} also proves Corollary~\ref{cor:threshold} in characteristic $0$ without invoking any denominator clearing, yielding a short alternative proof of Adem and Reichstein's minimality theorem that simultaneously lowers their hypothesis $p > n!$ to the sharp threshold $p > n$ (for $d \geq 1$). Note that for $d \geq 1$ and $p \leq n$, the \emph{cardinality} $\mu(I_{n,d})$ can still equal $n$ (for example, $(p,n,d)=(2,3,1)$ and $(2,7,1)$ both satisfy $\mu(I_{n,d})=n$), even though the generating set $\{m_{(d+1)},\dots,m_{(d+n)}\}$ fails to generate $I_{n,d}$.
+\end{remark}
+
+\paragraph{Verification labeling.}
+The proof of non-redundancy is elementary, analytical, and self-contained, apart from standard facts about symmetric polynomials and graded algebras. Generation follows from Galetto's generating theorem~\cite[Thm.~4.3]{Galetto2017} together with the Frobenius trimming argument (Lemma~\ref{lem:generation}). No mathematical conclusion depends on computer calculation. Companion artifacts provide: (1) an exact zero-float Python script (\texttt{verify\_zero\_float.py}) checking exact generation and minimality over $\F_p$ for 36 parameter triples (32 covering every generator of $\mathcal{J}_{n,d}$, and 4 partial checks truncated at degree $10$: $(2,4,2)$, $(2,5,2)$, $(2,6,2)$, and $(2,8,1)$), the homomorphism $\psi_{n,i,h}$, the functional $\Phi$, and the combinatorial formulas across 10,500 triples; (2) a separate 60-digit \texttt{mpmath} cross-check (\texttt{hp\_check.py}) of finite identities; (3) a pure-\texttt{Init} Lean~4.36.0 formalization (\texttt{lean/GalettoTruncSym.lean}) of 49 core combinatorial and arithmetic lemmas (axioms within $\{\mathrm{propext}, \mathrm{Quot.sound}\}$, without formalizing polynomial rings over $\F$ or $\rsp$); and (4) read-only consistency and parity checks (\texttt{tests/test\_all.py} and \texttt{scripts/check\_tex\_parity.py}) that reuse \texttt{results/certificate.json}. Exact finite ranges and commands appear in Appendix~\ref{app:verification}.
+
+\section{Generation, Degree Distinctness, and Combinatorial Structure}
+\label{sec:comb}
+
+Throughout Sections~\ref{sec:comb}--\ref{sec:proof}, let $\F$ be a field of prime characteristic $p > 0$, let $n \geq 1$ and $d \geq 0$ be integers, let $t = \max\{i \in \N \mid p^i \leq n\}$, and for each $i \in \{0,\dots,t\}$ write $n = q_i p^i + r_i$ with $q_i \in \N_{>0}$ and $0 \leq r_i < p^i$. Recall the basis characterization of $I_{n,d}$~\cite[Prop.~3.1]{Galetto2017}: the set $\{m_\lambda \mid \lambda \in \mathcal{L}_{\leq n},\, \lp(\lambda) \geq d+1\}$ is an $\F$-basis of $I_{n,d}$, where $\mathcal{L}_{\leq n}$ denotes the set of partitions of length at most $n$ (excluding the empty partition when $d \geq 0$, since $\lp(\lambda) \geq d+1 \geq 1$).
+
+\begin{lemma}[Characterization of admissibility]\label{lem:admissible}
+Let $0 \leq i \leq t$ and $1 \leq h \leq q_i$. Then $(i,h)$ is $(p,n,d)$-admissible if and only if it is not the case that both $p \mid (d+h)$ and $(d+h)/p \geq d+1$.
+\end{lemma}
+
+\begin{proof}
+Suppose $p \mid (d+h)$ and $u := (d+h)/p \geq d+1$. Set $j = u - d \geq 1$. Since $p \geq 2$ and $u \geq 1$, we have $u = (d+h)/p < d+h$, so $j < h$. Thus $j \in \{1,\dots,h\}$ and $d+h = p u = p(d+j)$, so $(i,h)$ is not admissible. Conversely, if $d+h = p(d+j)$ for some $j \in \{1,\dots,h\}$, then $p \mid (d+h)$ and $(d+h)/p = d+j \geq d+1$.
+\end{proof}
+
+\begin{lemma}[Frobenius trimming and generation]\label{lem:generation}
+For every $0 \leq i \leq t$ and every $h \in \{1,\dots,q_i\}$, there exist integers $k \geq 0$ and $h_0 \in \{1,\dots,h\}$ such that $(i,h_0)$ is $(p,n,d)$-admissible and $d+h = p^k(d+h_0)$. Consequently, $m_{((d+h)^{p^i})} = \bigl(m_{((d+h_0)^{p^i})}\bigr)^{p^k} \in (\mathcal{J}_{n,d,i})$, and therefore $\mathcal{J}_{n,d}$ generates $I_{n,d}$ as an ideal of $\rsp$.
+\end{lemma}
+
+\begin{proof}
+We proceed by strong induction on $h \geq 1$. If $(i,h)$ is $(p,n,d)$-admissible, take $k=0$ and $h_0=h$. Otherwise, by Lemma~\ref{lem:admissible}, $d+h = p u$ for an integer $u \geq d+1$. Set $h' = u - d$. Then $1 \leq h'$, and since $p \geq 2$ and $u \geq 1$, we have $d + h' = u < p u = d+h$, hence $h' < h \leq q_i$. By the inductive hypothesis, there exist $k \geq 0$ and $h_0 \in \{1,\dots,h'\}$ with $(i,h_0)$ admissible and $d+h' = p^k(d+h_0)$. Thus $h_0 \leq h$ and $d+h = p(d+h') = p^{k+1}(d+h_0)$.
+
+In characteristic $p$, the Frobenius endomorphism yields $\bigl(\sum_{\alpha} x^\alpha\bigr)^p = \sum_{\alpha} x^{p\alpha}$, hence $(m_{(s^r)})^p = m_{((ps)^r)}$ for all $s \geq 1$ and $1 \leq r \leq n$. Iterating $k$ times gives $m_{((d+h)^{p^i})} = (m_{((d+h_0)^{p^i})})^{p^k} \in (\mathcal{J}_{n,d,i})$. Therefore $J_{n,d,i} \subseteq (\mathcal{J}_{n,d,i})$ for every $i \in \{0,\dots,t\}$, so Theorem~\ref{thm:galetto-gens} yields $I_{n,d} = \sum_{i=0}^{t} J_{n,d,i} \subseteq (\mathcal{J}_{n,d}) \subseteq I_{n,d}$.
+\end{proof}
+
+\begin{lemma}[Pairwise distinctness of generator degrees]\label{lem:distinct-deg}
+If $(i_1,h_1)$ and $(i_2,h_2)$ are $(p,n,d)$-admissible pairs such that $p^{i_1}(d+h_1) = p^{i_2}(d+h_2)$, then $(i_1,h_1) = (i_2,h_2)$.
+\end{lemma}
+
+\begin{proof}
+Suppose for contradiction that $i_1 < i_2$. Cancelling $p^{i_1}$ yields
+\[
+d+h_1 = p^{i_2 - i_1}(d+h_2) = p \cdot u, \qquad u := p^{i_2 - i_1 - 1}(d+h_2).
+\]
+Because $i_2 - i_1 - 1 \geq 0$ and $h_2 \geq 1$, we have $u \geq d+h_2 \geq d+1$. Because $p \geq 2$ and $u \geq 1$, we have $u < p u = d+h_1$. Setting $j = u - d$, we obtain $1 \leq j \leq h_1$ and $d+h_1 = p(d+j)$, contradicting the $(p,n,d)$-admissibility of $(i_1,h_1)$. By symmetry, $i_2 < i_1$ is also impossible. Hence $i_1 = i_2$, and cancelling $p^{i_1}$ gives $h_1 = h_2$.
+\end{proof}
+
+\begin{lemma}[Exact cardinality of $\mathcal{J}_{n,d,i}$]\label{lem:count}
+For every prime $p$, every integer $d \geq 0$, and every integer $q \geq 0$, the number $c(p,d,q)$ of integers $h \in \{1,\dots,q\}$ such that it is not the case that both $p \mid (d+h)$ and $(d+h)/p \geq d+1$ is
+\[
+c(p,d,q) = q - \max\bigl(0,\, \lfloor (d+q)/p \rfloor - d\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+An integer $h \in \{1,\dots,q\}$ fails the condition precisely when $d+h = p u$ for an integer $u$ with $d+1 \leq u$ and $p u \leq d+q$, equivalently $d+1 \leq u \leq \lfloor (d+q)/p \rfloor$. (Note that every such $u$ satisfies $u < p u \leq d+q$, so $h = p u - d$ automatically lies in $\{1,\dots,q\}$.) The number of integers $u$ in this interval is $\max(0, \lfloor (d+q)/p \rfloor - d)$. Subtracting from $q$ gives $c(p,d,q)$.
+\end{proof}
+
+\section{The Block-Specialization Homomorphism \texorpdfstring{$\psi_{n,i,h}$}{psi\_\{n,i,h\}}}
+\label{sec:psi}
+
+We first record the elementary divisibility of multinomial coefficients with prime-power upper index.
+
+\begin{lemma}[Prime divisibility of multinomial coefficients]\label{lem:multinom}
+Let $p$ be a prime and $i \geq 1$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item For every integer $w$ with $1 \leq w < p^i$, we have $p \mid \binom{p^i}{w}$.
+\item For any integer $m \geq 2$ and any positive integers $w_1,\dots,w_m$ summing to $p^i$, we have $p \mid \binom{p^i}{w_1,\dots,w_m}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (a), consider the identity $w \binom{p^i}{w} = p^i \binom{p^i-1}{w-1}$. Since $p$ is prime, $p^i \mid w \binom{p^i}{w}$. Because $1 \leq w < p^i$, we have $p^i \nmid w$, so the $p$-adic valuation satisfies $v_p(w) \leq i - 1$. Hence $v_p\bigl(\binom{p^i}{w}\bigr) \geq i - v_p(w) \geq 1$, i.e., $p \mid \binom{p^i}{w}$. For (b), since $m \geq 2$ and all $w_r \geq 1$, we have $1 \leq w_1 \leq p^i - 1$, and
+\[
+\binom{p^i}{w_1,\dots,w_m} = \binom{p^i}{w_1} \binom{p^i - w_1}{w_2,\dots,w_m}.
+\]
+The first factor is divisible by $p$ by (a), and the second is an integer.
+\end{proof}
+
+Now fix integers $i \in \{0,\dots,t\}$ and $h \in \{1,\dots,q_i\}$, so that $h p^i \leq q_i p^i \leq n$. Partition the first $h p^i$ variable indices into $h$ disjoint blocks of size $p^i$:
+\[
+B_a = \{(a-1)p^i + 1,\, (a-1)p^i + 2,\, \dots,\, a p^i\} \qquad (1 \leq a \leq h),
+\]
+and let $B_0 = \{h p^i + 1,\dots,n\}$ be the remaining tail of size $n - h p^i$. Let $z_1,\dots,z_h$ be new indeterminates and set $y_a = z_a^{p^i}$ for $1 \leq a \leq h$, so that $S := \F[y_1,\dots,y_h]$ identifies with the subring $\F[z_1^{p^i},\dots,z_h^{p^i}] \subseteq \F[z_1,\dots,z_h]$ of polynomials in $h$ algebraically independent variables. Define the $\F$-algebra homomorphism
+\[
+\alpha : R = \F[x_1,\dots,x_n] \longrightarrow \F[z_1,\dots,z_h]
+\]
+by setting $\alpha(x_c) = z_a$ for $c \in B_a$ ($1 \leq a \leq h$) and $\alpha(x_c) = 0$ for $c \in B_0$.
+
+For any partition $\mu = (\mu_1,\dots,\mu_\ell) \in \mathcal{L}_{\leq h}$ with $\ell p^i \leq n$, let $\mu^{(p^i)} \in \mathcal{L}_{\leq n}$ denote the partition obtained by repeating every positive part of $\mu$ exactly $p^i$ times (so $\ell(\mu^{(p^i)}) = p^i \ell(\mu)$ and $\lp(\mu^{(p^i)}) = \lp(\mu)$).
+
+\begin{proposition}[Block-specialization homomorphism]\label{prop:psi}
+Let $\F$ be a field of prime characteristic $p > 0$, $n \geq 1$, $d \geq 0$, $0 \leq i \leq t$, and $1 \leq h \leq q_i$. The restriction of $\alpha$ to $\rsp$ defines an $\F$-algebra homomorphism
+\[
+\psi_{n,i,h} : \rsp \longrightarrow \hsp = \F[y_1,\dots,y_h]^{\Sh}
+\]
+satisfying the following properties:
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item For every $\lambda \in \mathcal{L}_{\leq n}$,
+\[
+\psi_{n,i,h}(m_\lambda) =
+\begin{cases}
+m_\mu(y_1,\dots,y_h) & \text{if } \lambda = \mu^{(p^i)} \text{ for some (necessarily unique) } \mu \in \mathcal{L}_{\leq h},\\
+0 & \text{otherwise.}
+\end{cases}
+\]
+\item For every $k \in \{1,\dots,n\}$, $\psi_{n,i,h}(e_k(x)) = e_{k/p^i}(y)$ if $p^i \mid k$ and $k \leq h p^i$, and $0$ otherwise. In particular, $\psi_{n,i,h}(\mathfrak{m}_n) \subseteq \mathfrak{m}_h := \hsp_+$.
+\item $\psi_{n,i,h}(I_{n,d}) \subseteq I_{h,d} := (y_1^{d+1},\dots,y_h^{d+1})S \cap \hsp$, and hence $\psi_{n,i,h}(\mathfrak{m}_n I_{n,d}) \subseteq \mathfrak{m}_h I_{h,d}$.
+\item $\psi_{n,i,h}\bigl(m_{((d+h)^{p^i})}(x_1,\dots,x_n)\bigr) = m_{(d+h)}(y_1,\dots,y_h)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+We compute $\alpha(m_\lambda)$ directly for any $\lambda \in \mathcal{L}_{\leq n}$. Let $\mathcal{O}(\lambda) \subseteq \N^n$ be the set of all distinct $n$-tuples obtained by permuting $(\lambda_1,\dots,\lambda_\ell,0,\dots,0)$. Under $\alpha$, a tuple $e = (e_1,\dots,e_n) \in \mathcal{O}(\lambda)$ maps to $0$ if $e_c > 0$ for any $c \in B_0$, and otherwise maps to $\prod_{a=1}^{h} z_a^{\sigma_a(e)}$, where $\sigma_a(e) = \sum_{c \in B_a} e_c$.
+
+Let $\mathcal{O}_0(\lambda) = \{e \in \mathcal{O}(\lambda) \mid e_c = 0 \text{ for all } c \in B_0\}$. The subgroup $G_i = \mathfrak{S}_{B_1} \times \dots \times \mathfrak{S}_{B_h} \cong (\mathfrak{S}_{p^i})^h \leq \Sn$ acts on $\mathcal{O}_0(\lambda)$ by permuting coordinates within each block $B_a$ independently, and preserves every block sum $\sigma_a(e)$. Thus $\alpha(m_\lambda)$ decomposes as a sum over $G_i$-orbits:
+\[
+\alpha(m_\lambda) = \sum_{\mathcal{C} \in \mathcal{O}_0(\lambda)/G_i} |\mathcal{C}| \prod_{a=1}^{h} z_a^{\sigma_a(\mathcal{C})}.
+\]
+For any $e \in \mathcal{O}_0(\lambda)$ and each block $a \in \{1,\dots,h\}$, let $w_{a,1},\dots,w_{a,m_a} \geq 1$ be the multiplicities of the distinct entries appearing in $(e_c)_{c \in B_a}$ (so $\sum_{r=1}^{m_a} w_{a,r} = p^i$). The $G_i$-orbit size of $e$ is
+\[
+|\mathcal{C}| = \prod_{a=1}^{h} \binom{p^i}{w_{a,1},\dots,w_{a,m_a}}.
+\]
+If $i = 0$, every block has size $1$, so $m_a = 1$ automatically and $\alpha$ simply sets $x_{h+1}=\dots=x_n=0$ with $y_a = z_a = x_a$. If $i \geq 1$, Lemma~\ref{lem:multinom}(b) implies that $p \mid |\mathcal{C}|$ whenever there exists $a \in \{1,\dots,h\}$ with $m_a \geq 2$. Therefore, in characteristic $p$, only orbits with $m_a = 1$ for all $1 \leq a \leq h$ survive, and each surviving orbit is a singleton ($|\mathcal{C}| = 1$).
+
+A tuple $e \in \mathcal{O}_0(\lambda)$ has $m_a = 1$ for all $a$ if and only if $e$ is constant on each block $B_a$, say $e_c = \nu_a \in \N$ for all $c \in B_a$. For such a tuple, $\sigma_a(e) = p^i \nu_a$, so $\alpha(x^e) = \prod_{a=1}^{h} z_a^{p^i \nu_a} = \prod_{a=1}^{h} y_a^{\nu_a}$. Moreover, $e$ lies in $\mathcal{O}_0(\lambda)$ if and only if the descending rearrangement $\mu$ of the positive entries of $(\nu_1,\dots,\nu_h)$ satisfies $\mu^{(p^i)} = \lambda$. Clearly such a $\mu \in \mathcal{L}_{\leq h}$ is unique if it exists (its part multiplicities are $m_v(\mu) = m_v(\lambda)/p^i$). Summing over all valid $(\nu_1,\dots,\nu_h) \in \N^h$ yields $\alpha(m_\lambda) = m_\mu(y_1,\dots,y_h)$ if $\lambda = \mu^{(p^i)}$, and $0$ otherwise.
+
+Since the monomial symmetric polynomials form an $\F$-basis of $\rsp$, $\alpha(\rsp) \subseteq \hsp$, proving both that $\psi_{n,i,h}$ is well-defined and part~(a). Part~(b) follows from (a) applied to $\lambda = (1^k)$, which equals $(1^{k/p^i})^{(p^i)}$ with $k/p^i \leq h$ if and only if $p^i \mid k$ and $k \leq h p^i$; since $\mathfrak{m}_n = (e_1(x),\dots,e_n(x))$, we get $\psi_{n,i,h}(\mathfrak{m}_n) \subseteq \mathfrak{m}_h$. For (c), $I_{n,d}$ is spanned over $\F$ by $\{m_\lambda \mid \lambda \in \mathcal{L}_{\leq n},\, \lp(\lambda) \geq d+1\}$; whenever $\lambda = \mu^{(p^i)}$, we have $\lp(\mu) = \lp(\lambda) \geq d+1$, so $m_\mu(y) \in I_{h,d}$ by the basis characterization of $I_{h,d}$. Thus $\psi_{n,i,h}(I_{n,d}) \subseteq I_{h,d}$, and since $\psi_{n,i,h}$ is a ring homomorphism, $\psi_{n,i,h}(\mathfrak{m}_n I_{n,d}) \subseteq \psi_{n,i,h}(\mathfrak{m}_n)\psi_{n,i,h}(I_{n,d}) \subseteq \mathfrak{m}_h I_{h,d}$. Finally, (d) is (a) applied to $\lambda = ((d+h)^{p^i}) = (d+h)^{(p^i)}$ with $\mu = (d+h) \in \mathcal{L}_{\leq h}$.
+\end{proof}
+
+\begin{remark}[Sanity check on generating functions]
+Property~(b) of Proposition~\ref{prop:psi} also follows instantly from $\sum_{k=0}^{n} \alpha(e_k(x)) T^k = \prod_{a=1}^{h}(1 + z_a T)^{p^i} = \prod_{a=1}^{h}(1 + z_a^{p^i} T^{p^i}) = \sum_{c=0}^{h} e_c(y) T^{cp^i}$ in $\F[z_1,\dots,z_h][[T]]$.
+\end{remark}
+
+\section{The Universal Rational Functional \texorpdfstring{$\Phi$}{Phi} and Its \texorpdfstring{$p$}{p}-Integrality}
+\label{sec:phi}
+
+In this section, we construct an explicit $\Q$-linear functional $\Phi$ on homogeneous symmetric polynomials in $h$ variables that vanishes on every product $e_k m_\lambda$ contributing to $(\mathfrak{m}_h I_{h,d})_{d+h}$, takes the value $1$ on $m_{(d+h)}$, and is $p$-integral on every basis element of $(I_{h,d})_{d+h}$ whenever $(i,h)$ is $(p,n,d)$-admissible.
+
+\begin{definition}[Universal functional $\Phi$]\label{def:phi}
+For any integer $h \geq 1$, any integer $s \geq 1$, and any partition $\mu \in \mathcal{L}_{\leq h}$ with $|\mu| = s$, set
+\[
+\mathrm{Aut}(\mu) = \prod_{v \geq 1} m_v(\mu)!,
+\qquad
+\Phi(m_\mu) = (-1)^{\ell(\mu)-1}\,\frac{(\ell(\mu)-1)!}{\mathrm{Aut}(\mu)} \in \Q,
+\]
+and extend $\Phi$ by $\Q$-linearity to the degree-$s$ homogeneous component $\Q[y_1,\dots,y_h]^{\Sh}_s$.
+\end{definition}
+
+Note that $\Phi(m_{(s)}) = (-1)^{0} \cdot 0!/1! = 1$. Notice also that $\Phi(m_\mu)$ equals the coefficient of $h_\mu$ in $[T^s]\log\bigl(1 + \sum_{r \geq 1} h_r T^r\bigr) = p_s/s$ in the ring of symmetric functions, although our proof below uses zero symmetric-function duality or Hopf-algebra machinery and proceeds directly by elementary counting and the signed Chu--Vandermonde identity.
+
+\begin{lemma}[Signed Chu--Vandermonde cancellation]\label{lem:chu}
+For all integers $r \geq 1$ and $k \geq 1$,
+\[
+S(r,k) := \sum_{b=0}^{k} (-1)^b \binom{r+b-1}{b}\binom{r}{k-b} = 0.
+\]
+\end{lemma}
+
+\begin{proof}
+We induct on $r \geq 1$ for fixed $k \geq 1$. When $r = 1$, $\binom{1}{k-b}$ vanishes unless $b \in \{k-1, k\}$, and $\binom{b}{b} = 1$, so
+\[
+S(1,k) = (-1)^{k-1}\cdot 1 \cdot \binom{1}{1} + (-1)^k \cdot 1 \cdot \binom{1}{0} = (-1)^{k-1} + (-1)^k = 0.
+\]
+For the inductive step, let $r \geq 1$ and apply Pascal's identity $\binom{r+1}{k-b} = \binom{r}{k-b} + \binom{r}{k-b-1}$ (with the convention $\binom{r}{-1}=0$):
+\begin{align*}
+S(r+1,k)
+&= \sum_{b=0}^{k} (-1)^b \binom{r+b}{b}\binom{r}{k-b}
+ + \sum_{b=0}^{k-1} (-1)^b \binom{r+b}{b}\binom{r}{k-b-1}.
+\end{align*}
+Re-indexing the second sum by $b \mapsto b - 1$ gives
+\begin{align*}
+S(r+1,k)
+&= \sum_{b=0}^{k} (-1)^b \binom{r+b}{b}\binom{r}{k-b}
+ + \sum_{b=1}^{k} (-1)^{b-1} \binom{r+b-1}{b-1}\binom{r}{k-b} \\
+&= \binom{r}{0}\binom{r}{k}
+ + \sum_{b=1}^{k} (-1)^b \Bigl(\binom{r+b}{b} - \binom{r+b-1}{b-1}\Bigr)\binom{r}{k-b}.
+\end{align*}
+By Pascal's identity, $\binom{r+b}{b} - \binom{r+b-1}{b-1} = \binom{r+b-1}{b}$ for all $b \geq 1$, and $\binom{r}{0} = \binom{r-1}{0} = 1$. Hence $S(r+1,k) = S(r,k) = 0$ by the inductive hypothesis.
+\end{proof}
+
+\begin{lemma}[Truncation-free degree bound and vanishing of $\Phi$]\label{lem:phi-vanish}
+Let $h \geq 1$, $d \geq 0$, and $s = d+h$. Let $k \in \{1,\dots,h\}$ and let $\lambda \in \mathcal{L}_{\leq h}$ be a partition with $\lp(\lambda) \geq d+1$ and $|\lambda| = s - k$. Write the exact integer expansion in $\Z[y_1,\dots,y_h]^{\Sh}_s$ as
+\[
+e_k(y)\, m_\lambda(y) = \sum_{\substack{\mu \in \mathcal{L}_{\leq h} \\ |\mu| = s}} c_{\lambda,k}^{\mu}\, m_\mu(y) \qquad (c_{\lambda,k}^{\mu} \in \Z).
+\]
+Then:
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item Every $\mu$ with $c_{\lambda,k}^{\mu} \neq 0$ satisfies $\lp(\mu) \geq d+1$ and $\ell(\lambda) + k \leq h$.
+\item $\Phi(e_k m_\lambda) = \sum_{\mu} c_{\lambda,k}^{\mu}\,\Phi(m_\mu) = 0$ in $\Q$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Let $r = \ell(\lambda) \geq 1$. Every part of $\lambda$ except possibly $\lambda_1 \geq d+1$ is at least $1$, so
+\[
+d + h - k = |\lambda| = \lambda_1 + \sum_{a=2}^{r} \lambda_a \geq (d+1) + (r-1) = d + r.
+\]
+Hence $r + k \leq h$. Moreover, every monomial of $e_k m_\lambda$ is obtained by adding $1$ to $k$ distinct coordinates of an exponent tuple in $\mathcal{O}(\lambda) \subseteq \N^h$; this can never decrease the largest coordinate, so every $\mu$ with $c_{\lambda,k}^{\mu} \neq 0$ satisfies $\lp(\mu) \geq \lp(\lambda) \geq d+1$. This proves (a).
+
+For (b), consider the finite set of pairs
+\[
+\mathcal{P} = \bigl\{ (\beta, T) \;\big|\; \beta \in \mathcal{O}(\lambda),\; T \subseteq \{1,\dots,h\},\; |T| = k \bigr\},
+\]
+and for $(\beta, T) \in \mathcal{P}$, let $\mathbf{1}_T \in \{0,1\}^h$ be the indicator vector of $T$ and let $\mathrm{supp}(\beta + \mathbf{1}_T)$ be the number of positive entries of $\beta + \mathbf{1}_T$ (which equals $\ell(\mu)$, where $\mu$ is the descending rearrangement of the positive entries of $\beta + \mathbf{1}_T$). Compute the double sum
+\[
+\Sigma := \sum_{(\beta, T) \in \mathcal{P}} (-1)^{\mathrm{supp}(\beta+\mathbf{1}_T)-1}\, \bigl(\mathrm{supp}(\beta+\mathbf{1}_T)-1\bigr)!\, \bigl(h - \mathrm{supp}(\beta+\mathbf{1}_T)\bigr)!
+\]
+in two ways.
+
+\emph{First evaluation (grouping by $\mu$).} For each $\mu \in \mathcal{L}_{\leq h}$ with $|\mu| = s$, a fixed tuple $\gamma \in \mathcal{O}(\mu)$ arises as $\beta + \mathbf{1}_T$ for exactly $c_{\lambda,k}^{\mu}$ pairs $(\beta, T) \in \mathcal{P}$, by definition of $e_k m_\lambda = \sum_\mu c_{\lambda,k}^{\mu} m_\mu$. Since $|\mathcal{O}(\mu)| = \frac{h!}{\mathrm{Aut}(\mu)(h-\ell(\mu))!}$, the contribution of $\mu$ to $\Sigma$ is
+\[
+c_{\lambda,k}^{\mu} \cdot \frac{h!}{\mathrm{Aut}(\mu)(h-\ell(\mu))!} \cdot (-1)^{\ell(\mu)-1}(\ell(\mu)-1)!(h-\ell(\mu))!
+= h!\, c_{\lambda,k}^{\mu}\, \Phi(m_\mu).
+\]
+Summing over all $\mu \in \mathcal{L}_{\leq h}$ with $|\mu|=s$ gives $\Sigma = h!\,\Phi(e_k m_\lambda)$.
+
+\emph{Second evaluation (grouping by $\beta$).} Fix $\beta \in \mathcal{O}(\lambda)$, and let $Z(\beta) = \{a \in \{1,\dots,h\} \mid \beta_a = 0\}$. Then $|Z(\beta)| = h - r$ and $|\{1,\dots,h\} \setminus Z(\beta)| = r$. For any $T \subseteq \{1,\dots,h\}$ of size $k$, let $b = |T \cap Z(\beta)|$. Because adding $1$ to a positive entry leaves it positive and adding $1$ to a zero entry turns it into $1$, we have $\mathrm{supp}(\beta + \mathbf{1}_T) = r + b$ exactly. Since $h - r \geq k$ by (a), every $b \in \{0,\dots,k\}$ satisfies $b \leq h - r$, and the number of $k$-subsets $T$ with $|T \cap Z(\beta)| = b$ is $\binom{r}{k-b}\binom{h-r}{b}$ (with the standard convention $\binom{r}{k-b}=0$ if $k-b > r$). Note also that $r + b \leq r + k \leq h$, so $h - r - b \geq 0$. Hence the inner sum over $T$ is independent of $\beta$ and equals
+\begin{multline*}
+\sum_{b=0}^{k} \binom{r}{k-b}\binom{h-r}{b} (-1)^{r+b-1}(r+b-1)!(h-r-b)! \\
+= (-1)^{r-1}(h-r)!\sum_{b=0}^{k} (-1)^b \binom{r}{k-b}\frac{(r+b-1)!}{b!}.
+\end{multline*}
+Multiplying by $|\mathcal{O}(\lambda)| = \frac{h!}{\mathrm{Aut}(\lambda)(h-r)!}$ and cancelling $(h-r)!$ yields
+\[
+\Sigma
+= \frac{h!\,(-1)^{r-1}(r-1)!}{\mathrm{Aut}(\lambda)} \sum_{b=0}^{k} (-1)^b \binom{r+b-1}{b}\binom{r}{k-b}
+= \frac{h!\,(-1)^{r-1}(r-1)!}{\mathrm{Aut}(\lambda)}\, S(r,k).
+\]
+Since $r \geq 1$ and $k \geq 1$, Lemma~\ref{lem:chu} gives $S(r,k) = 0$, so $\Sigma = 0$. Dividing by $h! \neq 0$ yields $\Phi(e_k m_\lambda) = 0$.
+\end{proof}
+
+\begin{lemma}[B\'ezout $p$-integrality criterion]\label{lem:p-int}
+Let $p$ be a prime, let $h \geq 1$ and $d \geq 0$, and let $s = d+h$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item For any positive integers $m_1,\dots,m_c$ ($c \geq 1$) with $\ell = \sum_{u=1}^{c} m_u$ and $g = \gcd(m_1,\dots,m_c)$, the number $g \cdot \frac{(\ell-1)!}{m_1!\cdots m_c!}$ is an integer.
+\item Let $\mu \in \mathcal{L}_{\leq h}$ satisfy $|\mu| = s$ and $\lp(\mu) \geq d+1$, and set $g(\mu) = \gcd\{m_v(\mu) \mid v \geq 1,\, m_v(\mu) > 0\}$. If $p \mid g(\mu)$, then there exists $j \in \{1,\dots,h\}$ such that $d+h = p(d+j)$.
+\item Consequently, $\Phi(m_\mu) \in \Z_{(p)}$ for every $\mu \in \mathcal{L}_{\leq h}$ with $|\mu| = d+h$ and $\lp(\mu) \geq d+1$ if and only if $d+h \neq p(d+j)$ for all $j \in \{1,\dots,h\}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (a), by B\'ezout's identity there exist integers $a_1,\dots,a_c \in \Z$ such that $\sum_{u=1}^{c} a_u m_u = g$. Therefore
+\[
+g\,\frac{(\ell-1)!}{m_1!\cdots m_c!}
+= \sum_{u=1}^{c} a_u\,\frac{m_u(\ell-1)!}{m_1!\cdots m_c!}
+= \sum_{u=1}^{c} a_u \binom{\ell-1}{m_1,\dots,m_u - 1,\dots,m_c} \in \Z,
+\]
+since each $m_u \geq 1$ and $(m_u - 1) + \sum_{w \neq u} m_w = \ell - 1$.
+
+For (b), suppose $p \mid m_v(\mu)$ for every part $v \geq 1$ occurring in $\mu$. Then
+\[
+d + h = |\mu| = \sum_{v \geq 1} v\, m_v(\mu) = p u, \qquad u := \sum_{v \geq 1} v\,\frac{m_v(\mu)}{p} \in \Z.
+\]
+Let $v_1 = \lp(\mu) \geq d+1$. Since $m_{v_1}(\mu) \geq 1$ and $p \mid m_{v_1}(\mu)$, we have $m_{v_1}(\mu)/p \geq 1$, so $u \geq v_1 \geq d+1$. Since $p \geq 2$ and $u \geq 1$, we also have $u < p u = d+h$. Setting $j = u - d$ yields $1 \leq j \leq h$ and $d+h = p(d+j)$.
+
+For~(c), the sufficiency direction ($\Leftarrow$) combines (a) and (b): if $d+h \neq p(d+j)$ for all $1 \leq j \leq h$, then $p \nmid g(\mu)$, so $g(\mu)$ is a unit in the localization $\Z_{(p)}$; since $g(\mu)\Phi(m_\mu) \in \Z$, it follows that $\Phi(m_\mu) \in \Z_{(p)}$. For necessity ($\Rightarrow$), suppose $d+h = p(d+j)$ for some $j \in \{1,\dots,h\}$. Then $h = (p-1)d + p j \geq p$, so the rectangular partition $\mu = ((d+j)^p)$ belongs to $\mathcal{L}_{\leq h}$ and satisfies $|\mu| = p(d+j) = d+h$, $\ell(\mu) = p \leq h$, and $\lp(\mu) = d+j \geq d+1$. Yet
+\[
+\Phi(m_\mu) = (-1)^{p-1}\,\frac{(p-1)!}{p!} = \frac{(-1)^{p-1}}{p} \notin \Z_{(p)}.
+\]
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Exact values of the universal rational functional $\Phi(m_\mu) = (-1)^{\ell(\mu)-1}(\ell(\mu)-1)!/\mathrm{Aut}(\mu)$ on all basis partitions of $(I_{h,d})_{d+h}$. For $(p,h,d)$ with $d+h \neq p(d+j)$ ($1 \leq j \leq h$), every entry lies in $\Z_{(p)}$. Notice the denominator $2$ at $(2,2)$ (weight $4$, excluded for $p=2, d=1$) and at $(3,3)$ and $(2,2,1,1)$ (weight $6$, excluded for $p=2, d=1$), and the denominator $3$ at $(2,2,2)$ (weight $6$, excluded for $p=3, d=1$). Values match \texttt{results/certificate.json}.}
+\label{tab:dual}
+\small
+\begin{tabular}{@{}cccl@{}}
+\toprule
+$h$ & $d$ & $s=d+h$ & $\bigl(\mu : \Phi(m_\mu)\bigr)$ for all $\mu \in \mathcal{L}_{\leq h}$ with $|\mu|=s$, $\lp(\mu)\geq d+1$ \\
+\midrule
+2 & 1 & 3 & $(3): 1,\; (2,1): -1$ \\
+3 & 1 & 4 & $(4): 1,\; (3,1): -1,\; (2,2): -1/2,\; (2,1,1): 1$ \\
+3 & 2 & 5 & $(5): 1,\; (4,1): -1,\; (3,2): -1,\; (3,1,1): 1$ \\
+4 & 1 & 5 & $(5): 1,\; (4,1): -1,\; (3,2): -1,\; (3,1,1): 1,\; (2,2,1): 1,\; (2,1,1,1): -1$ \\
+4 & 2 & 6 & $(6): 1,\; (5,1): -1,\; (4,2): -1,\; (4,1,1): 1,\; (3,3): -1/2,\; (3,2,1): 2,\; (3,1,1,1): -1$ \\
+5 & 1 & 6 & $(6): 1,\; (5,1): -1,\; (4,2): -1,\; (4,1,1): 1,\; (3,3): -1/2,\; (3,2,1): 2,$ \\
+  &   &   & $(3,1,1,1): -1,\; (2,2,2): 1/3,\; (2,2,1,1): -3/2,\; (2,1,1,1,1): 1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Proof of the Main Theorem and Corollaries}
+\label{sec:proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Let $\F$ be an arbitrary field of prime characteristic $p > 0$, and let $n \geq 1$ and $d \geq 0$ be integers. Part~(a) is Lemma~\ref{lem:generation}, and part~(b) is Lemma~\ref{lem:distinct-deg}.
+
+To prove part~(c), fix any $(p,n,d)$-admissible pair $(i,h)$ and set $s = d+h$. Suppose for contradiction that $m_{((d+h)^{p^i})} \in \mathfrak{m}_n I_{n,d}$. Applying the ring homomorphism $\psi_{n,i,h} : \rsp \to \hsp = \F[y_1,\dots,y_h]^{\Sh}$ from Proposition~\ref{prop:psi}, parts~(c) and~(d) yield
+\begin{equation}\label{eq:reduced-mem}
+m_{(s)}(y_1,\dots,y_h) \in (\mathfrak{m}_h I_{h,d})_s.
+\end{equation}
+Since $\hsp = \F[e_1(y),\dots,e_h(y)]$ is generated as an $\F$-algebra by $e_1(y),\dots,e_h(y)$ and $I_{h,d}$ is spanned over $\F$ by $\{m_\lambda(y) \mid \lambda \in \mathcal{L}_{\leq h},\, \lp(\lambda) \geq d+1\}$, the vector space $(\mathfrak{m}_h I_{h,d})_s$ is spanned over $\F$ by products
+\[
+e_k(y)\, m_\lambda(y), \qquad 1 \leq k \leq h,\quad \lambda \in \mathcal{L}_{\leq h},\quad \lp(\lambda) \geq d+1,\quad |\lambda| = s - k.
+\]
+(Note that this spanning family is empty when $h = 1$, because $|\lambda| = d + 1 - k \leq d < d+1$, so its span is zero, directly contradicting $m_{(s)} \neq 0$; the argument below also handles $h=1$ uniformly since the empty sum is $0$.)
+
+Because $(i,h)$ is $(p,n,d)$-admissible, we have $d+h \neq p(d+j)$ for all $j \in \{1,\dots,h\}$. By Lemma~\ref{lem:p-int}(c), $\Phi(m_\mu) \in \Z_{(p)}$ for every basis element $m_\mu$ of $(I_{h,d})_s$. Let $\pi : \Z_{(p)} \to \Z_{(p)}/p\Z_{(p)} \cong \F_p \hookrightarrow \F$ be the canonical ring homomorphism into $\F$ (which exists for every field $\F$ of characteristic $p$). Define an $\F$-linear functional $\overline{\Phi} : (I_{h,d})_s \to \F$ on the basis $\{m_\mu(y) \mid \mu \in \mathcal{L}_{\leq h},\, |\mu|=s,\, \lp(\mu) \geq d+1\}$ by
+\[
+\overline{\Phi}(m_\mu(y)) = \pi\bigl(\Phi(m_\mu)\bigr).
+\]
+For every spanning element $e_k(y)\, m_\lambda(y)$ of $(\mathfrak{m}_h I_{h,d})_s$, write the integer expansion $e_k m_\lambda = \sum_{\mu : c_{\lambda,k}^{\mu} \neq 0} c_{\lambda,k}^{\mu} m_\mu$ in $\Z[y_1,\dots,y_h]^{\Sh}_s$. By Lemma~\ref{lem:phi-vanish}(a), every $\mu$ with $c_{\lambda,k}^{\mu} \neq 0$ lies in the basis of $(I_{h,d})_s$, so $\Phi(m_\mu) \in \Z_{(p)}$. Since $c_{\lambda,k}^{\mu} \in \Z \subseteq \Z_{(p)}$ and reducing the integer identity to $\F$ gives $e_k(y)\, m_\lambda(y) = \sum_{\mu : c_{\lambda,k}^{\mu} \neq 0} \pi(c_{\lambda,k}^{\mu})\, m_\mu(y)$ in $\hsp$, we obtain by Lemma~\ref{lem:phi-vanish}(b)
+\[
+\overline{\Phi}\bigl(e_k(y)\, m_\lambda(y)\bigr)
+= \sum_{\mu : c_{\lambda,k}^{\mu} \neq 0} \pi(c_{\lambda,k}^{\mu})\, \pi\bigl(\Phi(m_\mu)\bigr)
+= \pi\!\left(\sum_{\mu : c_{\lambda,k}^{\mu} \neq 0} c_{\lambda,k}^{\mu}\, \Phi(m_\mu)\right)
+= \pi(0) = 0.
+\]
+Hence $\overline{\Phi}$ vanishes identically on $(\mathfrak{m}_h I_{h,d})_s$. On the other hand, $\overline{\Phi}(m_{(s)}(y)) = \pi(\Phi(m_{(s)})) = \pi(1) = 1 \neq 0$ in $\F$. This contradicts~\eqref{eq:reduced-mem}, proving~(c).
+
+For part~(d), let $V = I_{n,d}/\mathfrak{m}_n I_{n,d}$ be the graded $\F$-vector space of minimal generators. By (a), the images of $\mathcal{J}_{n,d}$ span $V$. By (b), the elements of $\mathcal{J}_{n,d}$ lie in pairwise distinct graded components $V_D$, and by (c), each image is nonzero in its graded component $V_D$. A collection of nonzero homogeneous vectors in pairwise distinct graded components is automatically linearly independent. Thus the images of $\mathcal{J}_{n,d}$ form a homogeneous $\F$-basis of $V = I_{n,d}/\mathfrak{m}_n I_{n,d}$, and by the graded Nakayama lemma $\mathcal{J}_{n,d}$ is a minimal homogeneous generating set of $I_{n,d}$ in $\rsp$ (both inclusion-minimal and of minimum cardinality).
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:mu}]
+Since the images of $\mathcal{J}_{n,d}$ form a homogeneous $\F$-basis of $I_{n,d}/\mathfrak{m}_n I_{n,d}$ and have strictly pairwise distinct degrees $p^i(d+h)$, the formula for $\beta_{0,D}^{\rsp}(I_{n,d})$ is immediate. Summing the counts $c(p,d,q_i)$ from Lemma~\ref{lem:count} over $i = 0,\dots,t$ yields~\eqref{eq:mu-formula}.
+
+For~(i), when $d=0$, set $q_{t+1} := 0$. We have $\lfloor q_i/p \rfloor = \lfloor \lfloor n/p^i \rfloor / p \rfloor = \lfloor n/p^{i+1} \rfloor = q_{i+1}$ for $0 \leq i < t$, and $\lfloor q_t/p \rfloor = \lfloor n/p^{t+1} \rfloor = 0 = q_{t+1}$ by maximality of $t$. Thus~\eqref{eq:mu-formula} telescopes:
+\[
+\mu(I_{n,0}) = \sum_{i=0}^{t} (q_i - q_{i+1}) = q_0 - q_{t+1} = n - 0 = n.
+\]
+For~(ii), when $p > n$, we have $t = 0$ and $q_0 = n \leq p-1$. For every $d \geq 0$,
+\[
+d + n \leq d + p - 1 \leq d + (p-1)(d+1) = p(d+1) - 1 < p(d+1),
+\]
+so $\lfloor (d+n)/p \rfloor \leq d$, giving $\mathcal{J}_{n,d} = \mathcal{J}_{n,d,0} = \{m_{(d+1)},\dots,m_{(d+n)}\}$ and $\mu(I_{n,d}) = n$.
+
+For~(iii), when $d \geq 0$ and $(p-1)(d+1) \geq n$, every $i \in \{0,\dots,t\}$ satisfies $q_i \leq n \leq p(d+1) - d - 1$, so $d + q_i \leq p(d+1) - 1 < p(d+1)$, hence $\lfloor (d+q_i)/p \rfloor \leq d$. Thus every summand in~\eqref{eq:mu-formula} equals $q_i = \lfloor n/p^i \rfloor$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:threshold}]
+Let $n \geq 1$ and $d \geq 1$, and let $\F$ be an arbitrary field.
+
+If $\chr(\F) = p > n$, then by Corollary~\ref{cor:mu}(ii) and Theorem~\ref{thm:main}, $\{m_{(d+1)},\dots,m_{(d+n)}\} = \mathcal{J}_{n,d}$ is a minimal homogeneous generating set of $I_{n,d}$ in $\rsp$.
+
+If $\chr(\F) = 0$, then $\{m_{(d+1)},\dots,m_{(d+n)}\}$ generates $I_{n,d}$ by~\cite[Thm.~5.1(a)]{AdemReichstein2010} (see also~\cite[Cor.~3.3]{Galetto2017}). For minimality in characteristic $0$, let $h \in \{1,\dots,n\}$ and set $s = d+h$. Apply the restriction map $\psi_{n,0,h} : \rsp \to \F[y_1,\dots,y_h]^{\Sh}$ (setting $x_{h+1}=\dots=x_n=0$, which satisfies $\psi_{n,0,h}(\mathfrak{m}_n I_{n,d}) \subseteq \mathfrak{m}_h I_{h,d}$ and $\psi_{n,0,h}(m_{(s)}) = m_{(s)}$ in every characteristic). Since $\Q \hookrightarrow \F$, Lemma~\ref{lem:phi-vanish}(b) extends $\F$-linearly to a functional $\Phi_\F : (I_{h,d})_s \to \F$ vanishing on $(\mathfrak{m}_h I_{h,d})_s$ with $\Phi_\F(m_{(s)}) = 1 \neq 0$. Thus $m_{(d+h)} \notin \mathfrak{m}_n I_{n,d}$ for every $h \in \{1,\dots,n\}$. Since these $n$ generators have distinct degrees $d+1,\dots,d+n$, they form a minimal homogeneous generating set of $I_{n,d}$.
+
+Conversely, if $\chr(\F) = p$ is a prime with $p \leq n$, then $t \geq 1$ and $q_1 = \lfloor n/p \rfloor \geq 1$. The pair $(1,1)$ is $(p,n,d)$-admissible (since $d+1 < p(d+1)$ for $p \geq 2$ and $d \geq 1$), so $m_{((d+1)^p)} \in \mathcal{J}_{n,d,1}$. Apply $\psi_{n,1,1} : \rsp \to \F[y_1]$ from Proposition~\ref{prop:psi}: by part~(a), $\psi_{n,1,1}(m_{(d+h)}) = 0$ for every $h \in \{1,\dots,n\}$ (as $(d+h)$ has length $1$, never divisible by $p$), so $\psi_{n,1,1}\bigl((m_{(d+1)},\dots,m_{(d+n)})\bigr) = \{0\}$, whereas by part~(d), $\psi_{n,1,1}\bigl(m_{((d+1)^p)}\bigr) = y_1^{d+1} \neq 0$. Therefore $m_{((d+1)^p)} \notin (m_{(d+1)},\dots,m_{(d+n)})$, and $\{m_{(d+1)},\dots,m_{(d+n)}\}$ does not generate $I_{n,d}$.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Explicit minimal homogeneous generating sets $\mathcal{J}_{n,d}$ and minimal counts $\mu(I_{n,d})$ over any field $\F$ of characteristic $p > 0$. Entry $m_{(s^k)}$ denotes the rectangular monomial symmetric polynomial of degree $sk$ (for $k=1$, the power sum $m_{(s)}$). The generator lists and degree sets match \texttt{results/certificate.json}; the 12 numerical cardinality values $\mu(I_{n,d})$ match the Lean~4.36.0 theorems \texttt{galetto\_ex\_*\_mu} certifying \texttt{muClosedForm} in \texttt{lean/GalettoTruncSym.lean} (connected to $\mu(I_{n,d})$ via Theorem~\ref{thm:main} and Corollary~\ref{cor:mu}).}
+\label{tab:worked}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}cccrccl@{}}
+\toprule
+$p$ & $n$ & $d$ & $t$ & $\mu(I_{n,d})$ & Degree set & $\mathcal{J}_{n,d}$ grouped by $i$ \\
+\midrule
+2 & 4 & 0 & 2 & 4 & $\{1,2,3,4\}$ & $i=0$: $m_{(1)},m_{(3)}$;\; $i=1$: $m_{(1^2)}$;\; $i=2$: $m_{(1^4)}$ \\
+2 & 4 & 1 & 2 & 6 & $\{2,3,4,5,6,8\}$ & $i=0$: $m_{(2)},m_{(3)},m_{(5)}$;\; $i=1$: $m_{(2^2)},m_{(3^2)}$;\; $i=2$: $m_{(2^4)}$ \\
+2 & 7 & 1 & 2 & 7 & $\{2,3,4,5,6,7,8\}$ & $i=0$: $m_{(2)},m_{(3)},m_{(5)},m_{(7)}$;\; $i=1$: $m_{(2^2)},m_{(3^2)}$;\; $i=2$: $m_{(2^4)}$ \\
+2 & 8 & 1 & 3 & 11 & $\{2,3,4,5,6,7,8,9,10,12,16\}$ & $i=0$: $m_{(2)},m_{(3)},m_{(5)},m_{(7)},m_{(9)}$;\; $i=1$: $m_{(2^2)},m_{(3^2)},m_{(5^2)}$; \\
+  &   &   &   &    &                                & $i=2$: $m_{(2^4)},m_{(3^4)}$;\; $i=3$: $m_{(2^8)}$ \\
+2 & 9 & 2 & 3 & 12 & $\{3,4,5,6,7,8,9,10,11,12,16,24\}$ & $i=0$: $m_{(3)},m_{(4)},m_{(5)},m_{(7)},m_{(9)},m_{(11)}$; \\
+  &   &   &   &    &                                   & $i=1$: $m_{(3^2)},m_{(4^2)},m_{(5^2)}$;\; $i=2$: $m_{(3^4)},m_{(4^4)}$;\; $i=3$: $m_{(3^8)}$ \\
+3 & 3 & 1 & 1 & 4 & $\{2,3,4,6\}$ & $i=0$: $m_{(2)},m_{(3)},m_{(4)}$;\; $i=1$: $m_{(2^3)}$ \\
+3 & 6 & 1 & 1 & 7 & $\{2,3,4,5,6,7,9\}$ & $i=0$: $m_{(2)},m_{(3)},m_{(4)},m_{(5)},m_{(7)}$;\; $i=1$: $m_{(2^3)},m_{(3^3)}$ \\
+3 & 9 & 1 & 2 & 11 & $\{2,3,4,5,6,7,8,9,10,12,18\}$ & $i=0$: $m_{(2)},m_{(3)},m_{(4)},m_{(5)},m_{(7)},m_{(8)},m_{(10)}$; \\
+  &   &   &   &    &                                & $i=1$: $m_{(2^3)},m_{(3^3)},m_{(4^3)}$;\; $i=2$: $m_{(2^9)}$ \\
+3 & 10 & 2 & 2 & 12 & $\{3,4,5,6,7,8,9,10,11,12,15,27\}$ & $i=0$: $m_{(3)},m_{(4)},m_{(5)},m_{(6)},m_{(7)},m_{(8)},m_{(10)},m_{(11)}$; \\
+  &    &   &   &    &                                   & $i=1$: $m_{(3^3)},m_{(4^3)},m_{(5^3)}$;\; $i=2$: $m_{(3^9)}$ \\
+5 & 5 & 1 & 1 & 6 & $\{2,3,4,5,6,10\}$ & $i=0$: $m_{(2)},m_{(3)},m_{(4)},m_{(5)},m_{(6)}$;\; $i=1$: $m_{(2^5)}$ \\
+5 & 10 & 1 & 1 & 11 & $\{2,3,4,5,6,7,8,9,10,11,15\}$ & $i=0$: $m_{(2)},m_{(3)},m_{(4)},m_{(5)},m_{(6)},m_{(7)},m_{(8)},m_{(9)},m_{(11)}$; \\
+  &    &   &   &    &                                & $i=1$: $m_{(2^5)},m_{(3^5)}$ \\
+7 & 7 & 1 & 1 & 8 & $\{2,3,4,5,6,7,8,14\}$ & $i=0$: $m_{(2)},m_{(3)},m_{(4)},m_{(5)},m_{(6)},m_{(7)},m_{(8)}$;\; $i=1$: $m_{(2^7)}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{example}[Galetto's example $p=2$, $n=7$, $d=1$]
+Here $t=2$, $q_0=7$, $q_1=3$, $q_2=1$, and Table~\ref{tab:worked} gives $\mathcal{J}_{7,1} = \{m_{(2)}, m_{(3)}, m_{(2^2)}, m_{(5)}, m_{(3^2)}, m_{(7)}, m_{(2^4)}\}$ in strictly increasing degrees $2,3,4,5,6,7,8$. The non-redundancy of $m_{(3^2)}$ (degree $6$) is witnessed by $\psi_{7,1,2} : \F_2[x_1,\dots,x_7]^{\mathfrak{S}_7} \to \F_2[y_1,y_2]^{\mathfrak{S}_2}$ (halving degrees), which kills $m_{(2)}, m_{(3)}, m_{(5)}, m_{(7)}$ (each has length $1$, not divisible by $2$), maps $m_{(2^2)} \mapsto m_{(2)}(y)$ (degree $2$), maps $m_{(3^2)} \mapsto m_{(3)}(y)$ (degree $3$), and maps $m_{(2^4)} \mapsto m_{(2,2)}(y) = y_1^2 y_2^2$ (degree $4$, since $(2^4) = (2,2)^{(2)}$ and $h p^i = 4$). In a homogeneous degree-$6$ relation $m_{(3^2)} \in (\mathfrak{m}_7 I_{7,1})_6$, the degree-$8$ generator $m_{(2^4)}$ cannot appear at all; applying $\psi_{7,1,2}$ maps $(\mathfrak{m}_7 I_{7,1})_6$ into $(\mathfrak{m}_2 I_{2,1})_3 = \operatorname{span}_{\F_2}\{e_1(y)m_{(2)}(y)\}$ (since $m_{(2^4)}$ lies in degree $8 > 6$, outside $(I_{7,1})_6$). Composing the restriction of $\psi_{7,1,2}$ to $(I_{7,1})_6$ with $\overline{\Phi} : (I_{2,1})_3 \to \F_2$, which sends $m_{(3)} \mapsto 1$ and $m_{(2,1)} \mapsto 1$ (Table~\ref{tab:dual}, row $h=2, d=1$) and kills $e_1(y)m_{(2)}(y) = m_{(3)}(y) + m_{(2,1)}(y)$, yields $1 = 0$, proving $m_{(3^2)} \notin \mathfrak{m}_7 I_{7,1}$.
+\end{example}
+
+\appendix
+\section{Self-Contained Verification Guide and Artifact Inventory}
+\label{app:verification}
+\sloppy
+
+The non-redundancy proofs in Sections~\ref{sec:comb}--\ref{sec:proof} are analytical and self-contained (apart from standard facts on symmetric polynomials and graded algebras); generation invokes Galetto's generating theorem~\cite[Thm.~4.3]{Galetto2017} together with Lemma~\ref{lem:generation}. No mathematical conclusion depends on computer verification. The companion MIT-licensed repository (\texttt{galetto-truncated-symmetric-generators}) supplies exact computational checks, a 60-digit \texttt{mpmath} cross-check, a pure-\texttt{Init} Lean~4.36.0 formalization of core combinatorial and arithmetic lemmas, and read-only consistency/parity checks reusing \texttt{results/certificate.json}, summarized in Table~\ref{tab:artifacts}.
+
+\begin{table}[ht]
+\centering
+\caption{Companion verification scripts, commands, and exact scopes.}
+\label{tab:artifacts}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.39\textwidth}@{}}
+\toprule
+File & Command & Verified Scope \\
+\midrule
+\texttt{verify\_zero\_float.py} & \texttt{python verify\_zero\_float.py --check} & AST audit $(0,0,0,0,0)$ (zero floats, complex values, banned imports, or dynamic calls). Exact $\F_p$ generation and minimality checks for 36 triples $(p,n,d)$: 32 complete checks up to $D_{\max}$ covering all generators of $\mathcal{J}_{n,d}$ ($(2,1,0\text{--}2)$, $(2,2,0\text{--}3)$, $(2,3,0\text{--}2)$, $(2,4,0\text{--}1)$, $(2,5,0\text{--}1)$, $(2,6,0\text{--}1)$, $(2,7,0\text{--}1)$, $(3,1,0\text{--}1)$, $(3,2,1)$, $(3,3,0\text{--}2)$, $(3,4,0\text{--}1)$, $(3,5,1)$, $(3,6,1)$, $(5,4,1)$, $(5,5,0\text{--}1)$, $(7,7,1)$), and 4 partial checks truncated at $D_{\max}=10$: $(2,4,2)$, $(2,5,2)$, $(2,6,2)$, $(2,8,1)$. Direct monomial checks of $\psi_{n,i,h}$ on 9 tuples $(p,n,i,h)$: $(2,4,1,1)$, $(2,4,1,2)$, $(2,5,1,2)$, $(2,4,2,1)$, $(2,6,1,3)$, $(3,6,1,1)$, $(3,6,1,2)$, $(3,3,1,1)$, $(5,5,1,1)$ (156 $m_\lambda$ checks, 43 $e_k$ checks). Exact $\Q$ checks: Chu--Vandermonde ($1 \leq r,k \leq 24$, 576 pairs), $\Phi(e_k m_\lambda)=0$ ($1 \leq |\lambda| \leq 9$, $1 \leq k \leq 10-|\lambda|$, 274 pairs), $p$-integrality ($p \in \{2,3,5,7,11\}$, $0 \leq d \leq 7$, $1 \leq h \leq 10$, $d+h \leq 13$, 5,241 partitions). Combinatorial formulas across all 10 primes $p \leq 29$, $1 \leq n \leq 50$, $0 \leq d \leq 20$ (10,500 triples), and $\binom{p^i}{w}$ divisibility ($p \in \{2,3,5,7,11\}$, $1 \leq i \leq 4$, $p^i \leq 64$, $1 \leq w < p^i$, 154 pairs). Byte-identical replay of \texttt{results/certificate.json}. \\
+\addlinespace
+\texttt{hp\_check.py} & \texttt{python hp\_check.py} & Separate 60-digit \texttt{mpmath} cross-check of signed Chu--Vandermonde ($1 \leq r,k \leq 19$, 361 pairs), Table~\ref{tab:dual} values (33 entries), and $(1+t)^{-r}$ series at $1 \leq r \leq 9$, $t \in \{1/3,2/5,1/7\}$ (27 points); $\max|\text{err}| < 10^{-50}$. \\
+\addlinespace
+\texttt{tests/test\_all.py} & \texttt{pytest -v -W error} & Read-only consistency suite reusing \texttt{results/certificate.json}, plus boundary checks (redundancy of excluded generators, failure of $\{m_{(d+1)},\dots,m_{(d+n)}\}$ for $p \leq n$, $d \geq 1$, and replay check). \\
+\addlinespace
+\texttt{scripts/check\_tex\_parity.py} & \texttt{python scripts/check\_tex\_parity.py} & Consistency script parsing Tables~\ref{tab:dual} and~\ref{tab:worked} from \texttt{paper/main.tex} against \texttt{results/certificate.json} and checking formatting hygiene and the Lean theorem count. \\
+\addlinespace
+\texttt{lean/GalettoTruncSym.lean} & \texttt{lake build}; \texttt{lake env leanchecker --fresh GalettoTruncSym} & Pure-\texttt{Init} Lean~4.36.0 (\texttt{warningAsError = true}, zero Mathlib, zero \texttt{sorry}/\texttt{admit}/\allowbreak\texttt{native\_decide}/custom axioms). Formalizes 49 combinatorial and arithmetic theorems (Table~\ref{tab:lean}), audited by \texttt{lean/AuditAxioms.lean} with axioms strictly within $\{\mathrm{propext}, \mathrm{Quot.sound}\}$. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Honest scope of the Lean~4.36.0 formalization.}
+\texttt{lean/GalettoTruncSym.lean} formally proves the arithmetic, divisibility, cancellation, degree-distinctness, trimming, counting, truncation-free length, and $p$-integrality exclusion lemmas of Sections~\ref{sec:comb}--\ref{sec:phi}, together with the 12 concrete cardinality certificates in Table~\ref{tab:worked}. It does \emph{not} formalize multivariate polynomial rings, symmetric group actions, $\rsp$, the homomorphism $\psi_{n,i,h}$, Theorem~\ref{thm:galetto-gens}, or the graded Nakayama lemma; those algebraic steps are proved analytically in Sections~\ref{sec:comb}--\ref{sec:proof}. We do not claim the Lean formalization is axiom-free: 37 theorems use only axioms within $\{\mathrm{propext}, \mathrm{Quot.sound}\}$ (36 using both and 1, \texttt{sumInt\_shift\_zero}, using only $\mathrm{propext}$), and the 12 concrete \texttt{decide} certificates use no axioms.
+
+\begin{table}[ht]
+\centering
+\caption{Verbatim inventory of the 49 audited theorems in \texttt{lean/GalettoTruncSym.lean} (Lean~4.36.0, \texttt{Init}-only). All proofs depend only on axioms in $\{\mathrm{propext}, \mathrm{Quot.sound}\}$.}
+\label{tab:lean}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.42\textwidth}>{\raggedright\arraybackslash}p{0.52\textwidth}@{}}
+\toprule
+Theorem name(s) & Formalized statement / scope \\
+\midrule
+\texttt{fact\_pos}, \texttt{binom\_gt\_zero}, \texttt{binom\_self}, \texttt{mul\_binom\_eq} & Basic factorial positivity, vanishing/diagonal values, and absorption $(k+1)\binom{n+1}{k+1} = (n+1)\binom{n}{k}$. \\
+\texttt{prime\_dvd\_pow\_of\_dvd\_mul}, \texttt{prime\_dvd\_choose\_pow} & Euclid-style prime-power cancellation and $p \mid \binom{p^i}{w}$ for prime $p$, $i \geq 1$, $1 \leq w < p^i$ (Lemma~\ref{lem:multinom}(a)). \\
+\texttt{prodFact\_pos}, \texttt{binom\_mul\_fact}, \texttt{prodFact\_dvd\_sum\_fact}, \texttt{prime\_dvd\_multinomial} & Multinomial integrality and $p \cdot \prod w_r! \mid (p^i)!$ for $m \geq 2$ positive parts summing to $p^i$ (Lemma~\ref{lem:multinom}(b)). \\
+\texttt{exists\_bezout}, \texttt{prodFact\_dvd\_mem\_mul\_pred\_fact}, \texttt{bezout\_multinomial\_dvd} & Pure-\texttt{Init} B\'ezout identity and $\prod m_u! \mid \gcd(m_1,\dots,m_c)\,(\sum m_u - 1)!$ (Lemma~\ref{lem:p-int}(a)). \\
+\texttt{altSign\_succ}, \texttt{sumInt\_congr}, \texttt{sumInt\_add}, \texttt{sumInt\_zero\_of\_all}, \texttt{sumInt\_shift\_zero} & Finite integer sum and alternating-sign utilities. \\
+\texttt{chuSum\_step}, \texttt{chuSum\_base\_one}, \texttt{chu\_vandermonde\_zero} & Pascal reduction $S(r+1,k)=S(r,k)$, base case $S(1,k)=0$, and $S(r,k)=0$ for all $r,k \geq 1$ (Lemma~\ref{lem:chu}). \\
+\texttt{isGaletto\_iff\_not\_mul} & Equivalence between Definition~\ref{def:Jnd} and Lemma~\ref{lem:admissible}. \\
+\texttt{eq\_of\_pow\_mul\_eq\_no\_factor}, \texttt{gen\_deg\_inj} & Pairwise distinctness of $p^i(d+h)$ over all $(p,n,d)$-admissible pairs (Lemma~\ref{lem:distinct-deg}). \\
+\texttt{frobenius\_trim\_reachable} & Every $d+h$ ($1 \leq h \leq q_i$) equals $p^k(d+h_0)$ for an admissible $(i,h_0)$ with $h_0 \leq h$ (Lemma~\ref{lem:generation}). \\
+\texttt{div\_succ\_eq}, \texttt{countGaletto\_eq} & Exact count $c(p,d,q) = q - (\lfloor (d+q)/p \rfloor - d)$ in $\N$ (Lemma~\ref{lem:count}). \\
+\texttt{muSumAux\_d\_zero}, \texttt{div\_le\_of\_lt\_mul\_succ}, \texttt{galettoGo\_spec}, \texttt{pow\_gt\_self}, \texttt{galettoT\_spec} & Telescoping sum for $d=0$, constructive division bound, and exactness of $t = \max\{i \in \N \mid p^i \leq n\}$. \\
+\texttt{mu\_d\_zero\_eq\_n}, \texttt{mu\_p\_gt\_n\_eq\_n}, \texttt{muSumAux\_large\_d} & $\mu(I_{n,0})=n$, $\mu(I_{n,d})=n$ for $p > n$, and large-$d$ stabilization at $\sum_{i=0}^{t} \lfloor n/p^i \rfloor$ (Corollary~\ref{cor:mu}(i)--(iii)). \\
+\texttt{trunc\_len\_add\_k\_le\_h} & $\ell(\lambda) + k \leq h$ for truncated partitions of $d+h-k$ (Lemma~\ref{lem:phi-vanish}(a)). \\
+\texttt{all\_mult\_dvd\_implies\_excluded} & If $p \mid m_v(\mu)$ for all $v$ with $\lp(\mu) \geq d+1$ and $|\mu|=d+h$, then $d+h = p(d+j)$ for some $1 \leq j \leq h$ (Lemma~\ref{lem:p-int}(b)). \\
+\texttt{galetto\_ex\_2\_4\_0\_mu}, \texttt{galetto\_ex\_2\_4\_1\_mu}, \texttt{galetto\_ex\_2\_7\_1\_mu}, \texttt{galetto\_ex\_2\_8\_1\_mu}, \texttt{galetto\_ex\_2\_9\_2\_mu}, \texttt{galetto\_ex\_3\_3\_1\_mu}, \texttt{galetto\_ex\_3\_6\_1\_mu}, \texttt{galetto\_ex\_3\_9\_1\_mu}, \texttt{galetto\_ex\_3\_10\_2\_mu}, \texttt{galetto\_ex\_5\_5\_1\_mu}, \texttt{galetto\_ex\_5\_10\_1\_mu}, \texttt{galetto\_ex\_7\_7\_1\_mu} & Kernel-checked numerical values of \texttt{muClosedForm} matching the 12 cardinality entries of Table~\ref{tab:worked} (no axioms; generator lists and the equality $\texttt{muClosedForm} = \mu(I_{n,d})$ rely on Theorem~\ref{thm:main} and Corollary~\ref{cor:mu}). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Integrity and line-ending policy.}
+All tracked text files use Unix LF line endings enforced by \texttt{.gitattributes} (\texttt{* text=auto eol=lf}). Repository artifact integrity is sealed by \texttt{SHA256SUMS} (verified via \texttt{sha256sum -c SHA256SUMS}).
+
+\begin{thebibliography}{9}
+
+\bibitem{AdemReichstein2010}
+A.~Adem and Z.~Reichstein,
+\newblock Bundles, cohomology and truncated symmetric polynomials,
+\newblock \emph{Doc.\ Math.}\ 15 (2010), 1029--1047.
+
+\bibitem{CKW2009}
+A.~Conca, C.~Krattenthaler, and J.~Watanabe,
+\newblock Regular sequences of symmetric polynomials,
+\newblock \emph{Rend.\ Semin.\ Mat.\ Univ.\ Padova} 121 (2009), 179--199.
+
+\bibitem{Galetto2017}
+F.~Galetto,
+\newblock Generators of truncated symmetric polynomials,
+\newblock \emph{J.\ Pure Appl.\ Algebra} 221 (2017), no.~2, 276--285 (arXiv:1011.6068).
+
+\end{thebibliography}
+
+\end{document}

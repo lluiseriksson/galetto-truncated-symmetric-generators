@@ -1,0 +1,12 @@
+name = "GalettoTruncSym"
+version = "0.1.0"
+defaultTargets = ["GalettoTruncSym", "AuditAxioms"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "GalettoTruncSym"
+
+[[lean_lib]]
+name = "AuditAxioms"
